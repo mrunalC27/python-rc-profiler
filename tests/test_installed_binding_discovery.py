@@ -975,3 +975,49 @@ def test_verify_bindings_says_which_packages_the_workload_imports_and_which_only
     status, out, _ = run_cli(["verify-bindings", "--project", str(tmp_path), "--json"], capsys)
     assert {item["distribution"]: item["direct"] for item in json.loads(out)["packages"]} == {
         "extra_binding": True, base.installed.distribution: False}
+
+def test_generate_json_returns_structured_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    (tmp_path / "app.py").write_text("print('hello')\n", encoding="utf-8")
+    status = cli.main([
+        "generate", "--project", str(tmp_path),
+        "--name", "sample", "--workload-uri", "example/sample", "--json",
+    ])
+
+    captured = capsys.readouterr()
+    assert status == 1
+    assert json.loads(captured.err) == {
+        "error": {
+            "stage": "profile",
+            "message": (
+                "no installed generated binding imports found in workload. "
+                "Install the generated binding package and import it in your Python source files."
+            ),
+        }
+    }
+
+def test_command_prefix_is_used_in_usage(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("RC_COMMAND_PREFIX", "rc profile python")
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--help"])
+
+    assert exc.value.code == 0
+    assert "usage: rc profile python" in capsys.readouterr().out
+
+def test_missing_project_directory_returns_actionable_error(
+    tmp_path: Path,
+) -> None:
+    missing = tmp_path / "missing"
+    with pytest.raises(RuntimeConditionsError, match="workload directory does not exist"):
+        installed.InstalledBindingDiscovery().discover(missing)
+
+
+def test_empty_project_returns_actionable_error(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(RuntimeConditionsError, match="no Python source files found"):
+        installed.InstalledBindingDiscovery().discover(tmp_path)

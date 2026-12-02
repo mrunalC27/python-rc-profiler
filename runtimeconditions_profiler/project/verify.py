@@ -396,7 +396,10 @@ def resolve_marker_declaration(
 class InstalledBindingVerifier:
     def verify(self, discovery: InstalledBindingDiscoveryResult) -> VerifiedBindingSet:
         if not discovery.packages:
-            raise RuntimeConditionsError("no installed generated binding imports found in workload")
+            raise RuntimeConditionsError(
+                "no installed generated binding imports found in workload. "
+                "Install the generated binding package and import it in your Python source files."
+            )
         schemas = _schemas()
         pending = list(discovery.packages)
         verified: dict[str, VerifiedBindingPackage] = {}
