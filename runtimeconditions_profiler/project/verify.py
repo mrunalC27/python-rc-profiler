@@ -398,7 +398,8 @@ class InstalledBindingVerifier:
         if not discovery.packages:
             raise RuntimeConditionsError(
                 "no installed generated binding imports found in workload. "
-                "Install the generated binding package and import it in your Python source files."
+                "Ensure the required generated binding packages are installed "
+                "and imported in your Python source files."
             )
         schemas = _schemas()
         pending = list(discovery.packages)

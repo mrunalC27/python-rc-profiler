@@ -121,7 +121,7 @@ def test_missing_package_resource_fails_before_profile_output(
 
     status = cli.main(
         [
-            "profile", "generate", "--project", str(workload), "--name", "sample",
+            "generate", "--project", str(workload), "--name", "sample",
             "--workload-uri", "example/sample", "--workload-version", "1", "--out", str(output),
         ]
     )
@@ -142,7 +142,7 @@ def test_profile_command_rejects_placeholder_core_identity(
 
     status = cli.main(
         [
-            "profile", "generate", "--project", str(workload), "--name", "sample",
+            "generate", "--project", str(workload), "--name", "sample",
             "--workload-uri", "example/sample", "--workload-version", "1", "--out", str(output),
         ]
     )
@@ -163,7 +163,7 @@ def test_profile_command_reports_unresolved_declaration_without_writing_output(
     set_distributions(monkeypatch, verified_distribution(tmp_path))
     output = tmp_path / "profile.yaml"
     status = cli.main([
-        "profile", "generate", "--project", str(workload), "--name", "sample",
+        "generate", "--project", str(workload), "--name", "sample",
         "--workload-uri", "example/sample", "--workload-version", "1", "--out", str(output),
     ])
     assert status == 1
@@ -364,7 +364,7 @@ def test_installed_cli_verifies_binding_from_unrelated_workload(
     (workload / "app.py").write_text("import example_binding as binding\n")
     record = verified_distribution(tmp_path)
     set_distributions(monkeypatch, record)
-    assert cli.main(["profile", "verify-bindings", "--project", str(workload), "--json"]) == 0
+    assert cli.main(["verify-bindings", "--project", str(workload), "--json"]) == 0
     output = json.loads(capsys.readouterr().out)
     assert output["packages"][0]["distribution"] == "example-binding"
     assert output["packages"][0]["extensionId"] == "https://example.test/extension:1.0.0"
@@ -439,7 +439,7 @@ def test_unlisted_import_fails_before_profile_output(
     set_distributions(monkeypatch, record)
     output = tmp_path / "profile.yaml"
     status = cli.main([
-        "profile", "generate", "--project", str(workload), "--name", "sample",
+        "generate", "--project", str(workload), "--name", "sample",
         "--workload-uri", "example/sample", "--workload-version", "1", "--out", str(output),
     ])
     assert status == 1
@@ -852,7 +852,7 @@ def test_cli_writes_validated_profile_and_preserves_existing_output_on_failure(
     monkeypatch.setattr(cli, "verified_installed_bindings", lambda project: bindings)
     output = tmp_path / "profile.yaml"
     args = [
-        "profile", "generate", "--project", str(workload), "--name", "sample",
+        "generate", "--project", str(workload), "--name", "sample",
         "--workload-uri", "example/sample", "--workload-version", "1", "--out", str(output),
     ]
     assert cli.main(args) == 0
@@ -885,7 +885,7 @@ def test_cli_preserves_existing_output_if_atomic_replace_fails(
 
     monkeypatch.setattr(cli.os, "replace", fail_replace)
     status = cli.main([
-        "profile", "generate", "--project", str(workload), "--name", "sample",
+        "generate", "--project", str(workload), "--name", "sample",
         "--workload-uri", "example/sample", "--workload-version", "1", "--out", str(output),
     ])
     assert status == 1
@@ -922,13 +922,11 @@ def generated_profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: lis
 SERVICE = "import example_binding as b\nb.service(b.Http())\n"
 
 
-def test_the_profile_prefix_is_optional_so_rc_can_pass_subcommands_straight_through(
+def test_cli_accepts_subcommands_directly_as_rc_passes_them_through(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    with_prefix = generated_profile(tmp_path, monkeypatch, ["profile", "generate"], SERVICE, "a")
-    without = generated_profile(tmp_path, monkeypatch, ["generate"], SERVICE, "b")
-    assert with_prefix == without and "kind: service" in with_prefix
-
+    profile = generated_profile(tmp_path, monkeypatch, ["generate"], SERVICE)
+    assert "kind: service" in profile
 
 def test_the_workload_version_is_optional_and_left_out_when_not_given(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     without = yaml.safe_load(generated_profile(tmp_path, monkeypatch, ["generate"], SERVICE, "a"))
@@ -992,7 +990,8 @@ def test_generate_json_returns_structured_error(
             "stage": "profile",
             "message": (
                 "no installed generated binding imports found in workload. "
-                "Install the generated binding package and import it in your Python source files."
+                "Ensure the required generated binding packages are installed "
+                "and imported in your Python source files."
             ),
         }
     }

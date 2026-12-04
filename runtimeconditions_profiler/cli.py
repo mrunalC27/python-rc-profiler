@@ -16,7 +16,7 @@ from .profile.generated import GeneratedBindingExtractor
 from .profile.semantic import CORE_VERSION, GeneratedProfileValidator
 
 NAME = "runtimeconditions-python-profiler"
-COMMANDS = ("generate", "verify-bindings")
+
 
 class RuntimeConditionsArgumentParser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
@@ -28,8 +28,8 @@ class RuntimeConditionsArgumentParser(argparse.ArgumentParser):
         )
 
 USAGE = (
-    f"{NAME} [profile] verify-bindings --project DIR [--json]\n"
-    f"       {NAME} [profile] generate --project DIR --name NAME "
+    f"{NAME} verify-bindings --project DIR [--json]\n"
+    f"       {NAME} generate --project DIR --name NAME "
     "--workload-uri URI [--workload-version VERSION] [--out FILE] [--json]\n"
     f"       {NAME} --version [--json]"
 )
@@ -53,17 +53,17 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(version())
         return 0
-    if argv[:1] and argv[0] in COMMANDS:
-        # The profile prefix is optional, so rc can pass the subcommand straight through.
-        argv = ["profile", *argv]
+
     usage = USAGE.replace(NAME, get_command_prefix())
     parser = RuntimeConditionsArgumentParser(prog=get_command_prefix(), usage=usage)
     subparsers = parser.add_subparsers(dest="command", required=True)
-    profile = subparsers.add_parser("profile")
-    profile_commands = profile.add_subparsers(dest="profile_command", required=True)
-    profile_generate = profile_commands.add_parser(
+
+    profile_generate = subparsers.add_parser(
         "generate",
-        usage=f"{get_command_prefix()} [profile] generate --project DIR --name NAME --workload-uri URI [--workload-version VERSION] [--out FILE] [--json]",
+        usage=(
+            f"{get_command_prefix()} generate --project DIR --name NAME "
+            "--workload-uri URI [--workload-version VERSION] [--out FILE] [--json]"
+        ),
     )
     profile_generate.add_argument("--project", default=".")
     profile_generate.add_argument("--name", required=True)
@@ -71,23 +71,22 @@ def main(argv: list[str] | None = None) -> int:
     profile_generate.add_argument("--workload-version")
     profile_generate.add_argument("--out")
     profile_generate.add_argument("--json", action="store_true")
-    profile_verify = profile_commands.add_parser(
+
+    profile_verify = subparsers.add_parser(
         "verify-bindings",
         help="verify installed generated bindings without running application or binding code",
-        usage=(
-            f"{get_command_prefix()} [profile] "
-            "verify-bindings --project DIR [--json]"
-        ),
+        usage=f"{get_command_prefix()} verify-bindings --project DIR [--json]",
     )
     profile_verify.add_argument("--project", default=".")
     profile_verify.add_argument("--json", action="store_true")
 
     args = parser.parse_args(argv)
     command = args.command
+
     try:
-        if command == "profile" and args.profile_command == "generate":
+        if command == "generate":
             return run_profile_generate(args)
-        if command == "profile" and args.profile_command == "verify-bindings":
+        if command == "verify-bindings":
             return run_profile_verify_bindings(args)
     except RuntimeConditionsError as exc:
         if getattr(args, "json", False):
